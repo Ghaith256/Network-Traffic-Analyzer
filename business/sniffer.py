@@ -1,7 +1,5 @@
-# business/sniffer.py
-
 from threading import Thread, Event, Lock
-from scapy.all import sniff
+from scapy.all import sniff, conf
 
 from config import (
     SCAPY_INTERFACE,
@@ -30,12 +28,14 @@ def _handle_packet(packet):
 def _capture_loop():
     """Run Scapy capture until a stop signal is received."""
     capture_error = None
+    sock = None
 
     try:
+        sock = conf.L2listen(iface=SCAPY_INTERFACE, filter=BPF_FILTER)
+
         while not _stop_event.is_set():
             sniff(
-                iface=SCAPY_INTERFACE,
-                filter=BPF_FILTER,
+                opened_socket=sock,
                 prn=_handle_packet,
                 store=False,
                 timeout=SNIFF_TIMEOUT
@@ -46,6 +46,8 @@ def _capture_loop():
         print(f"[Sniffer Error] {capture_error}")
 
     finally:
+        if sock is not None:
+            sock.close()
         state.set_sniffer_status(running=False, error=capture_error)
 
 

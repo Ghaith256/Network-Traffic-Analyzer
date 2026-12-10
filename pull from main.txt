@@ -1,0 +1,6 @@
+git status
+git checkout main
+git fetch origin --prune
+git pull origin main
+git status
+git log -n 3 --oneline

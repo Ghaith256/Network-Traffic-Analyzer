@@ -1,6 +1,6 @@
-
 from datetime import datetime, timezone
 
+from scapy.layers.l2 import Ether
 from scapy.layers.inet import IP, TCP, UDP, ICMP
 from scapy.layers.inet6 import IPv6, _ICMPv6
 
@@ -14,11 +14,15 @@ def parse_packet(packet):
 
     try:
         packet_size = len(packet)
+        ts = float(packet.time)
 
         timestamp = datetime.fromtimestamp(
-            float(packet.time),
+            ts,
             tz=timezone.utc
         ).isoformat()
+
+        src_mac = packet[Ether].src if Ether in packet else None
+        dst_mac = packet[Ether].dst if Ether in packet else None
 
         src_ip = None
         dst_ip = None
@@ -94,12 +98,15 @@ def parse_packet(packet):
         elif ICMP in packet:
             protocol = "ICMP"
 
-        elif _ICMPv6 in packet:
+        elif packet.haslayer(_ICMPv6, _subclass=True):
             protocol = "ICMPv6"
 
         return {
             "timestamp": timestamp,
+            "ts": ts,
             "packet_size": packet_size,
+            "src_mac": src_mac,
+            "dst_mac": dst_mac,
             "src_ip": src_ip,
             "dst_ip": dst_ip,
             "protocol": protocol,

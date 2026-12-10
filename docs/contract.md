@@ -1,6 +1,6 @@
 # Network Traffic Analyzer — API Contract (Frozen v1.0)
 
-- **Base URL:** `http://127.0.0.1:8000`
+- **Base URL:** `[http://127.0.0.1:8000](http://127.0.0.1:8000)`
 - **Owner:** M1 (Ghaith) | **Consumer:** M2 (Amer)
 - **Status:** Frozen for Stage S4 Dashboard integration
 
@@ -27,3 +27,42 @@ Polled every 1 second by the dashboard to compute live packets-per-second (PPS) 
   "non_tcp_packets": 32,
   "sniffer_running": true
 }
+```
+
+---
+
+## 2. `GET /api/packets?limit=50`
+Returns the most recent captured packets (`limit` allowed range: `1` to `500`, default `50`), ordered oldest-first within the returned slice.
+
+### Response Schema (`200 OK`)
+```json
+{
+  "count": 1,
+  "packets": [ ... ]
+}
+```
+
+| Packet Key | Type | Description |
+| :--- | :--- | :--- |
+| `timestamp` | `string` | ISO 8601 UTC timestamp |
+| `ts` | `float` | Unix epoch timestamp in seconds |
+| `packet_size` | `int` | Total packet frame length in bytes |
+| `protocol` | `string` | `TCP`, `UDP`, `ICMP`, `ICMPv6`, `IP-<n>`, `IPv6-<n>`, or `OTHER` |
+| `src_mac`, `dst_mac` | `string \| null` | Source and destination Ethernet MAC addresses |
+| `src_ip`, `dst_ip` | `string \| null` | Source and destination IPv4 or IPv6 addresses |
+| `src_port`, `dst_port` | `int \| null` | Source and destination TCP/UDP ports |
+| `tcp_flags`, `tcp_options` | `string \| null` | TCP flags string (e.g. `"S"`, `"SA"`) and raw options repr |
+| `tcp_seq`, `tcp_ack` | `int \| null` | TCP sequence and acknowledgment numbers |
+| `tcp_data_offset`, `tcp_reserved` | `int \| null` | TCP header data offset and reserved bits |
+| `tcp_window`, `tcp_checksum`, `tcp_urgent_pointer` | `int \| null` | TCP window size, checksum, and urgent pointer |
+
+---
+
+## 3. `GET /api/status`
+Health check for the background Scapy capture thread.
+
+### Response Schema (`200 OK`)
+| Key | Type | Description |
+| :--- | :--- | :--- |
+| `sniffer_running` | `bool` | `true` if the sniffer thread is alive |
+| `sniffer_error` | `string \| null` | Exception summary if the sniffer crashed, otherwise `null` |

@@ -1,0 +1,53 @@
+======================================================================
+1. HOST TOOLS (Windows 10)
+======================================================================
+Tool            Version                      Source
+--------------  ---------------------------  ----------------------------
+Python          3.13.5                       venv built with py 
+Git             2.55.0.windows.5             git --version
+VS Code         1.142.0 (x64)                code --version
+Nmap            7.993                        nmap --version
+                (Npcap-1.90, openssl 3.5.9, libpcre2 10.49, lua 5.4.9)
+Wireshark       4.6.9 (x64)                  confirmed by user
+Npcap           1.90                         Settings > Apps / nmap build info
+VirtualBox      7.2.16 r174877 (Qt 6.8.0)    Help > About
+
+======================================================================
+2. PYTHON PROJECT (venv: netanalyzer\venv)
+======================================================================
+Package         Version                      Role
+--------------  ---------------------------  ----------------------------
+Scapy           2.8.0                        sniffing, parsing, crafting
+FastAPI         0.162.5                      backend API
+Uvicorn         0.54.0                       ASGI server
+pip             26.3                         package manager
+
+Dependencies (installed automatically):
+  annotated-doc 0.0.7        annotated-types 0.8.0     anyio 4.16.0
+  click 8.5.1                h11 0.16.0                idna 3.20
+  opentelemetry-api 1.45.2   pydantic 2.14.4           pydantic-core 2.50.5
+  starlette 1.10.0           typing-extensions 4.16.0  typing-inspection 0.4.5
+
+======================================================================
+3. LAB VM: "NetAnalyzer Kali" (full clone)
+======================================================================
+Tool            Version                      Source
+--------------  ---------------------------  ----------------------------
+Kali Linux      2026.2 (kali-rolling)        /etc/os-release
+Kernel          6.19.14+kali-amd64           GRUB boot screen
+GRUB            2.14-2+kali1                 GRUB boot screen
+Nmap (Kali)     7.99 (libpcap 1.10.6)        nmap --version
+hping3          3.0.0-alpha-2                hping3 --version
+hping3 package  3.a2.ds2-11~kali1            apt
+
+======================================================================
+4. PENDING
+======================================================================
+Chart.js             TBD, decided in S4
+
+======================================================================
+5. NOTES
+======================================================================
+- Nmap on Windows (7.993) and on Kali (7.99) are separate installs and
+  do not need to match. The Kali one generates the port scans.
+- Do not run a full apt upgrade on the Kali VM; keep the lab stable.
