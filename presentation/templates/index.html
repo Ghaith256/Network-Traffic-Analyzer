@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Traffic Analyzer</title>
+    <link rel="stylesheet" href="../static/css/style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Network Traffic Analyzer</h1>
+        <p>Real-time network traffic monitoring</p>
+    </header>
+    <main>
+
+        <section>
+            <h2>Traffic Overview</h2>
+
+            <div class="stats-container">
+
+                <div class="stat-card">
+                    <h3>Total Packets</h3>
+                    <p id=total-packets>142</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Total Bytes</h3>
+                    <p id=total-bytes>18420</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>TCP Packets</h3>
+                    <p id=tcp-packets>110</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Non-TCP Packets</h3>
+                    <p id=non-tcp-packets>32</p>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2>Recent Packets</h2>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Source IP</th>
+                        <th>Destination IP</th>
+                        <th>Protocol</th>
+                        <th>Size (Bytes)</th>
+                    </tr>
+                </thead>
+
+                <tbody id="packets-body">
+
+                </tbody>
+            </table>
+        </section>
+
+    </main>
+    <script src="../static/js/app.js"></script>
+</body>
+
+</html>
