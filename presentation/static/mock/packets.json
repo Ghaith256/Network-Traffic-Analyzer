@@ -1,0 +1,23 @@
+{
+    "count": 3,
+    "packets": [
+        {
+            "src_ip": "192.168.56.10",
+            "dst_ip": "192.168.56.1",
+            "protocol": "TCP",
+            "packet_size": 64
+        },
+        {
+            "src_ip": "192.168.56.20",
+            "dst_ip": "192.168.56.1",
+            "protocol": "UDP",
+            "packet_size": 256
+        },
+        {
+            "src_ip": "192.168.56.30",
+            "dst_ip": "192.168.56.1",
+            "protocol": "ICMP",
+            "packet_size": 84
+        }
+    ]
+}
