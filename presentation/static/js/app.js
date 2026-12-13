@@ -1,3 +1,54 @@
+const canvas = document.getElementById("pps-chart");
+
+const ppsChart = new Chart(canvas, {
+    type: "line",
+
+    data: {
+        labels: [],
+
+        datasets: [{
+            label: "Mock PPS",
+            data: [],
+            borderColor: "#FBBF24"
+        }]
+    },
+
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+
+        plugins: {
+            legend: {
+                labels: {
+                    color: "#F8FAFC"
+                }
+            }
+        },
+
+        scales: {
+            x: {
+                ticks: {
+                    color: "#94A3B8"
+                },
+                grid: {
+                    color: "#3D4255"
+                }
+            },
+
+            y: {
+                beginAtZero: true,
+
+                ticks: {
+                    color: "#94A3B8"
+                },
+                grid: {
+                    color: "#3D4255"
+                }
+            }
+        }
+    }
+});
 
 function renderPackets(packetList) {
     const tableBody = document.getElementById("packets-body");
@@ -82,3 +133,54 @@ async function loadPackets() {
 
 loadStats();
 loadPackets();
+
+function calculatePPS(previousCount, currentCount, elapsedSeconds) {
+
+    if (currentCount < previousCount || elapsedSeconds <= 0) {
+        return null;
+    }
+
+    return (currentCount - previousCount) / elapsedSeconds;
+}
+
+
+const MAX_POINTS = 30;
+const startTime = performance.now();
+let previousTime = startTime;
+let mockTotalPackets = 142;
+
+function addMockPoint() {
+    const currentTime = performance.now();
+
+    const elapsedSeconds = (currentTime - previousTime) / 1000;
+
+    previousTime = currentTime;
+
+    const previousCount = mockTotalPackets;
+
+    const newPackets = Math.floor(Math.random() * 100);
+
+    mockTotalPackets += newPackets;
+
+    const mockPPS = calculatePPS(
+        previousCount,
+        mockTotalPackets,
+        elapsedSeconds
+    );
+
+    // New time label
+    const totalElapsed = (currentTime - startTime) / 1000;
+
+    ppsChart.data.labels.push(totalElapsed.toFixed(1) + "s");
+
+    ppsChart.data.datasets[0].data.push(mockPPS);
+
+    if (ppsChart.data.labels.length > MAX_POINTS) {
+        ppsChart.data.labels.shift();
+        ppsChart.data.datasets[0].data.shift();
+    }
+
+    ppsChart.update();
+}
+
+setInterval(addMockPoint, 1000);

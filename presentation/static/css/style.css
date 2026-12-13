@@ -94,3 +94,9 @@ main {
 section {
     margin-bottom: 24px;
 }
+
+.chart-container {
+    position: relative;
+    width: 100%;
+    height: 300px;
+}
