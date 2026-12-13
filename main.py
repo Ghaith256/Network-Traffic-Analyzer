@@ -2,16 +2,19 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from business import sniffer, state
+from business.detectors import traffic_spike
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     print("[Application] Starting...")
     sniffer.start()
+    traffic_spike.start()
     try:
         yield
     finally:
         print("[Application] Shutting down...")
+        traffic_spike.stop()
         sniffer.stop()
 
 
@@ -64,14 +67,4 @@ def get_packets(limit: int = Query(default=50, ge=1, le=500)):
     return {
         "count": len(sliced),
         "packets": sliced,
-    }
-
-
-@app.get("/api/flows")
-def get_flows(limit: int = Query(default=50, ge=1, le=500)):
-    total_active, flows = state.get_flows(limit)
-    return {
-        "count": len(flows),
-        "total_active": total_active,
-        "flows": flows,
     }
