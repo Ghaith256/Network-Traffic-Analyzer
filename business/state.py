@@ -2,7 +2,8 @@
 
 from collections import deque
 from threading import Lock
-from config import RECENT_PACKETS_LIMIT
+from config import RECENT_PACKETS_LIMIT, FLOW_IDLE_TIMEOUT, MAX_FLOWS
+from business.flows import FlowTable
 
 _lock = Lock()
 
@@ -12,6 +13,7 @@ tcp_packets = 0
 non_tcp_packets = 0
 
 recent_packets = deque(maxlen=RECENT_PACKETS_LIMIT)
+flow_table = FlowTable(FLOW_IDLE_TIMEOUT, MAX_FLOWS)
 
 sniffer_running = False
 sniffer_error = None
@@ -31,6 +33,7 @@ def add_packet(packet_data: dict):
             non_tcp_packets += 1
 
         recent_packets.append(packet_data.copy())
+        flow_table.update(packet_data)
 
 
 def set_sniffer_status(running: bool, error=None):
@@ -40,6 +43,12 @@ def set_sniffer_status(running: bool, error=None):
     with _lock:
         sniffer_running = running
         sniffer_error = error
+
+
+def get_flows(limit: int):
+    """Return (active_flow_count, newest flows)."""
+    with _lock:
+        return flow_table.snapshot(limit)
 
 
 def get_snapshot() -> dict:

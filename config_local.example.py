@@ -1,0 +1,1 @@
+SCAPY_INTERFACE = "Ethernet 2"

@@ -1,10 +1,7 @@
-
 # config.py
 
 # Network interface used by Scapy to capture packets.
-SCAPY_INTERFACE = (
-    r"\Device\NPF_{BBF0F89A-8A3F-4528-AFDC-A1233A60561D}"
-)
+SCAPY_INTERFACE = "VirtualBox Host-Only Ethernet Adapter"
 
 # Capture all packets.
 # We can add a BPF filter later if needed.
@@ -18,3 +15,15 @@ SNIFF_TIMEOUT = 1
 
 # Maximum time to wait for the sniffer thread to stop.
 SNIFFER_JOIN_TIMEOUT = 3
+
+# A flow is dropped after this many seconds without packets.
+FLOW_IDLE_TIMEOUT = 60
+
+# Maximum number of flows kept in memory.
+MAX_FLOWS = 10000
+
+# Per-machine overrides (not committed to Git).
+try:
+    from config_local import *
+except ImportError:
+    pass

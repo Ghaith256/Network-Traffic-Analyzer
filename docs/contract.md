@@ -1,6 +1,6 @@
 # Network Traffic Analyzer — API Contract (Frozen v1.0)
 
-- **Base URL:** `[http://127.0.0.1:8000](http://127.0.0.1:8000)`
+- **Base URL:** `http://127.0.0.1:8000`
 - **Owner:** M1 (Ghaith) | **Consumer:** M2 (Amer)
 - **Status:** Frozen for Stage S4 Dashboard integration
 
@@ -66,3 +66,25 @@ Health check for the background Scapy capture thread.
 | :--- | :--- | :--- |
 | `sniffer_running` | `bool` | `true` if the sniffer thread is alive |
 | `sniffer_error` | `string \| null` | Exception summary if the sniffer crashed, otherwise `null` |
+
+---
+
+## 4. `GET /api/flows?limit=50`
+Active one-way flows (A→B and B→A are separate), most recently updated first. `limit`: `1` to `500`, default `50`. A flow is dropped after 60 s without packets; at most 10000 flows are kept. Packets without IP addresses (e.g. ARP) are not tracked.
+
+### Response Schema (`200 OK`)
+| Key | Type | Description |
+| :--- | :--- | :--- |
+| `count` | `int` | Number of flows in this response |
+| `total_active` | `int` | Number of flows currently in the table |
+| `flows` | `array` | Flow objects (below) |
+
+| Flow Key | Type | Description |
+| :--- | :--- | :--- |
+| `src_ip`, `dst_ip` | `string` | Flow endpoints |
+| `src_port`, `dst_port` | `int \| null` | `null` for protocols without ports |
+| `protocol` | `string` | Same values as in `/api/packets` |
+| `packet_count`, `byte_count` | `int` | Totals for this flow |
+| `start_time`, `last_time` | `float` | Unix epoch seconds |
+| `duration` | `float` | `last_time - start_time`, in seconds |
+| `tcp_flags` | `string \| null` | All flags seen in this direction (e.g. `"SPA"`), `null` if not TCP |
