@@ -22,6 +22,11 @@ FLOW_IDLE_TIMEOUT = 60
 # Maximum number of flows kept in memory.
 MAX_FLOWS = 10000
 
+PORT_SCAN_THRESHOLD = 20
+PORT_SCAN_WINDOW_SECONDS = 5.0
+PORT_SCAN_COOLDOWN_SECONDS = 60.0
+MAX_ALERTS = 1000
+
 # Per-machine overrides (not committed to Git).
 try:
     from config_local import *
