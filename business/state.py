@@ -1,9 +1,6 @@
-# business/state.py
-
-from collections import deque
+from collections import Counter, deque
 from threading import Lock
-from business.flows import FlowTable
-from config import RECENT_PACKETS_LIMIT, FLOW_IDLE_TIMEOUT, MAX_FLOWS, MAX_ALERTS
+from config import RECENT_PACKETS_LIMIT, ALERTS_LIMIT
 
 _lock = Lock()
 
@@ -13,16 +10,16 @@ tcp_packets = 0
 non_tcp_packets = 0
 
 recent_packets = deque(maxlen=RECENT_PACKETS_LIMIT)
-flow_table = FlowTable(FLOW_IDLE_TIMEOUT, MAX_FLOWS)
-
-alerts = deque(maxlen=MAX_ALERTS)
 
 sniffer_running = False
 sniffer_error = None
 
+baseline = None
+source_counts = Counter()
+alerts = deque(maxlen=ALERTS_LIMIT)
+
 
 def add_packet(packet_data: dict):
-    """Safely update shared packet counters and buffer."""
     global total_packets, total_bytes, tcp_packets, non_tcp_packets
 
     with _lock:
@@ -35,15 +32,12 @@ def add_packet(packet_data: dict):
             non_tcp_packets += 1
 
         recent_packets.append(packet_data.copy())
-        flow_table.update(packet_data)
 
-def add_alert(alert: dict):
-    with _lock:
-        alerts.append(alert.copy())
+        if packet_data.get("src_ip"):
+            source_counts[packet_data["src_ip"]] += 1
 
 
 def set_sniffer_status(running: bool, error=None):
-    """Update sniffer status safely."""
     global sniffer_running, sniffer_error
 
     with _lock:
@@ -51,14 +45,7 @@ def set_sniffer_status(running: bool, error=None):
         sniffer_error = error
 
 
-def get_flows(limit: int):
-    """Return (active_flow_count, newest flows)."""
-    with _lock:
-        return flow_table.snapshot(limit)
-
-
 def get_snapshot() -> dict:
-    """Return a safe copy of the current shared state."""
     with _lock:
         return {
             "total_packets": total_packets,
@@ -69,3 +56,23 @@ def get_snapshot() -> dict:
             "sniffer_error": sniffer_error,
             "recent_packets": [packet.copy() for packet in recent_packets],
         }
+
+
+def take_traffic_sample():
+    with _lock:
+        top_sources = source_counts.most_common(1)
+        source_counts.clear()
+        top_source = top_sources[0] if top_sources else None
+        return total_packets, sniffer_running, top_source
+
+
+def set_baseline(value: dict):
+    global baseline
+
+    with _lock:
+        baseline = value.copy()
+
+
+def add_alert(alert: dict):
+    with _lock:
+        alerts.append(alert.copy())

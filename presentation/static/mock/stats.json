@@ -1,0 +1,7 @@
+{
+    "total_packets": 142,
+    "total_bytes": 18420,
+    "tcp_packets": 110,
+    "non_tcp_packets": 32,
+    "sniffer_running": true
+}
