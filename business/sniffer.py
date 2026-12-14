@@ -9,6 +9,7 @@ from config import (
 )
 from business.parser import parse_packet
 from business import state
+from business.detectors import port_scan
 
 _stop_event = Event()
 _thread = None
@@ -23,6 +24,11 @@ def _handle_packet(packet):
         return
 
     state.add_packet(packet_data)
+
+    alert = port_scan.check_packet(packet_data)
+    if alert is not None:
+        state.add_alert(alert)
+        print(f"[Alert] {alert['type']} from {alert['source']}: {alert['detail']}")
 
 
 def _capture_loop():

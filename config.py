@@ -19,3 +19,13 @@ SPIKE_MIN_PPS = 25
 SPIKE_QUIET_SECONDS = 3
 
 ALERTS_LIMIT = 200
+
+PORT_SCAN_THRESHOLD = 20
+PORT_SCAN_WINDOW_SECONDS = 5.0
+PORT_SCAN_COOLDOWN_SECONDS = 60.0
+
+# Per-machine overrides (not committed to Git).
+try:
+    from config_local import *
+except ImportError:
+    pass
