@@ -24,6 +24,9 @@ PORT_SCAN_THRESHOLD = 20
 PORT_SCAN_WINDOW_SECONDS = 5.0
 PORT_SCAN_COOLDOWN_SECONDS = 60.0
 
+FLOW_IDLE_TIMEOUT_SECONDS = 60
+MAX_FLOWS = 10000
+
 # Per-machine overrides (not committed to Git).
 try:
     from config_local import *

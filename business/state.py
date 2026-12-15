@@ -1,6 +1,11 @@
 from collections import Counter, deque
 from threading import Lock
-from config import RECENT_PACKETS_LIMIT, ALERTS_LIMIT
+from config import (
+    RECENT_PACKETS_LIMIT,
+    ALERTS_LIMIT,
+    FLOW_IDLE_TIMEOUT_SECONDS,
+    MAX_FLOWS,
+)
 from business.flows import FlowTable
 
 _lock = Lock()
@@ -11,7 +16,7 @@ tcp_packets = 0
 non_tcp_packets = 0
 
 recent_packets = deque(maxlen=RECENT_PACKETS_LIMIT)
-flow_table = FlowTable()
+flow_table = FlowTable(FLOW_IDLE_TIMEOUT_SECONDS, MAX_FLOWS)
 
 sniffer_running = False
 sniffer_error = None
@@ -57,9 +62,17 @@ def get_snapshot() -> dict:
             "non_tcp_packets": non_tcp_packets,
             "sniffer_running": sniffer_running,
             "sniffer_error": sniffer_error,
-            "recent_packets": [packet.copy() for packet in recent_packets],
-            "flows": flow_table.snapshot()
         }
+
+
+def get_recent_packets(limit: int) -> list:
+    with _lock:
+        return [packet.copy() for packet in list(recent_packets)[-limit:]]
+
+
+def get_flows(limit: int) -> tuple:
+    with _lock:
+        return flow_table.snapshot(limit)
 
 
 def take_traffic_sample():

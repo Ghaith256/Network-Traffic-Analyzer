@@ -61,21 +61,18 @@ def get_stats():
 
 @app.get("/api/packets")
 def get_packets(limit: int = Query(default=50, ge=1, le=500)):
-    snapshot = state.get_snapshot()
-    packets = snapshot["recent_packets"]
-    sliced = packets[-limit:]
+    packets = state.get_recent_packets(limit)
     return {
-        "count": len(sliced),
-        "packets": sliced,
+        "count": len(packets),
+        "packets": packets,
     }
+
 
 @app.get("/api/flows")
 def get_flows(limit: int = Query(default=50, ge=1, le=500)):
-    snapshot = state.get_snapshot()
-    flows = snapshot["flows"]
-    sliced = flows[:limit]
+    total_active, flows = state.get_flows(limit)
     return {
-        "count": len(sliced),
-        "total_active": len(flows),
-        "flows": sliced,
+        "count": len(flows),
+        "total_active": total_active,
+        "flows": flows,
     }
