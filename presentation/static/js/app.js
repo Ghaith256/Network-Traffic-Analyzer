@@ -66,6 +66,32 @@ function showPacketsMessage(message) {
 
 }
 
+function showFlowsMessage(message) {
+    const tableBody = document.getElementById("flows-body");
+    tableBody.textContent = "";
+
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+
+    cell.colSpan = 7;
+    cell.textContent = message;
+
+    row.appendChild(cell);
+    tableBody.appendChild(row);
+}
+
+function formatEndpoint(ip, port) {
+    if (port === null) {
+        return ip;
+    }
+    if (ip.includes(":")) {
+        return `[${ip}]:${port}`;
+    }
+
+    return `${ip}:${port}`;
+
+}
+
 function renderPackets(packetList) {
     const tableBody = document.getElementById("packets-body");
 
@@ -100,6 +126,52 @@ function renderPackets(packetList) {
     }
 }
 
+function renderFlows(flowList) {
+    const tableBody = document.getElementById("flows-body");
+    tableBody.textContent = "";
+
+    if (flowList.length === 0) {
+
+        showFlowsMessage("No Active Flows.");
+        return;
+    }
+
+    for (const flow of flowList) {
+        const row = document.createElement("tr");
+
+        const sourceCell = document.createElement("td");
+        sourceCell.textContent = formatEndpoint(flow.src_ip, flow.src_port);
+        row.appendChild(sourceCell);
+
+        const destinationCell = document.createElement("td");
+        destinationCell.textContent = formatEndpoint(flow.dst_ip, flow.dst_port);
+        row.appendChild(destinationCell);
+
+        const protocolCell = document.createElement("td");
+        protocolCell.textContent = flow.protocol;
+        row.appendChild(protocolCell);
+
+        const packetCountCell = document.createElement("td");
+        packetCountCell.textContent = flow.packet_count;
+        row.appendChild(packetCountCell);
+
+        const byteCountCell = document.createElement("td");
+        byteCountCell.textContent = flow.byte_count;
+        row.appendChild(byteCountCell);
+
+        const durationCell = document.createElement("td");
+        durationCell.textContent = flow.duration;
+        row.appendChild(durationCell);
+
+        const tcpFlagsCell = document.createElement("td");
+        tcpFlagsCell.textContent = flow.tcp_flags ?? "-";
+        row.appendChild(tcpFlagsCell);
+
+
+        tableBody.appendChild(row);
+    }
+}
+
 
 function updateStats(data) {
     const totalPacketsElement = document.getElementById("total-packets");
@@ -115,6 +187,12 @@ function updateStats(data) {
     const totalNonTCPPacketsElement = document.getElementById("non-tcp-packets");
 
     totalNonTCPPacketsElement.textContent = data.non_tcp_packets ?? "-";
+}
+
+function updateFlowCount(totalActive) {
+    const flowCountElement = document.getElementById("total-active-flows");
+
+    flowCountElement.textContent = totalActive ?? "-";
 }
 
 function updateCaptureStatus(isRunning) {
@@ -186,6 +264,27 @@ async function loadPackets() {
     }
 }
 
+async function loadFlows() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/flows?limit=50`);
+
+        if (!response.ok) {
+            throw new Error("Failed to load flows");
+        }
+
+        const data = await response.json();
+
+        updateFlowCount(data.total_active);
+        renderFlows(data.flows);
+
+    } catch (error) {
+        console.error("Flows error:", error);
+
+        updateFlowCount(null);
+        showFlowsMessage("Unable to load flows.");
+    }
+}
+
 
 
 function calculatePPS(previousCount, currentCount, elapsedSeconds) {
@@ -243,6 +342,7 @@ async function pollDashboard() {
     try {
         await loadStats();
         await loadPackets();
+        await loadFlows();
     } catch (error) {
         console.error("Polling error:", error);
     } finally {

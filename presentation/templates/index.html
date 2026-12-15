@@ -71,6 +71,30 @@
             </table>
         </section>
 
+        <section>
+            <h2>Active Flows</h2>
+
+            <p>Total Active Flows: <span id="total-active-flows">-</span></p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Source</th>
+                        <th>Destination</th>
+                        <th>Protocol</th>
+                        <th>Packets</th>
+                        <th>Bytes</th>
+                        <th>Duration (s)</th>
+                        <th>TCP Flags</th>
+                    </tr>
+                </thead>
+
+                <tbody id="flows-body">
+
+                </tbody>
+            </table>
+        </section>
+
     </main>
     <script src="../static/vendor/chart.umd.min.js"></script>
     <script src="../static/js/app.js"></script>
