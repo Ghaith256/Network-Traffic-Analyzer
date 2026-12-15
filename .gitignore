@@ -39,3 +39,4 @@ desktop.ini
 *.log
 
 config_local.py
+build server.txt
