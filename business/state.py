@@ -1,6 +1,7 @@
 from collections import Counter, deque
 from threading import Lock
 from config import RECENT_PACKETS_LIMIT, ALERTS_LIMIT
+from business.flows import FlowTable
 
 _lock = Lock()
 
@@ -10,6 +11,7 @@ tcp_packets = 0
 non_tcp_packets = 0
 
 recent_packets = deque(maxlen=RECENT_PACKETS_LIMIT)
+flow_table = FlowTable()
 
 sniffer_running = False
 sniffer_error = None
@@ -32,6 +34,7 @@ def add_packet(packet_data: dict):
             non_tcp_packets += 1
 
         recent_packets.append(packet_data.copy())
+        flow_table.update(packet_data)
 
         if packet_data.get("src_ip"):
             source_counts[packet_data["src_ip"]] += 1
@@ -55,6 +58,7 @@ def get_snapshot() -> dict:
             "sniffer_running": sniffer_running,
             "sniffer_error": sniffer_error,
             "recent_packets": [packet.copy() for packet in recent_packets],
+            "flows": flow_table.snapshot()
         }
 
 

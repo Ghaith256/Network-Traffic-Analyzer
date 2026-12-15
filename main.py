@@ -68,3 +68,14 @@ def get_packets(limit: int = Query(default=50, ge=1, le=500)):
         "count": len(sliced),
         "packets": sliced,
     }
+
+@app.get("/api/flows")
+def get_flows(limit: int = Query(default=50, ge=1, le=500)):
+    snapshot = state.get_snapshot()
+    flows = snapshot["flows"]
+    sliced = flows[:limit]
+    return {
+        "count": len(sliced),
+        "total_active": len(flows),
+        "flows": sliced,
+    }
