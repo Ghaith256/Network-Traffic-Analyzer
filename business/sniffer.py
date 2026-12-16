@@ -9,12 +9,11 @@ from config import (
 )
 from business.parser import parse_packet
 from business import state
-from business.detectors import port_scan
+from business.detectors import port_scan, syn_flood
 
 _stop_event = Event()
 _thread = None
 _thread_lock = Lock()
-
 
 def _handle_packet(packet):
     """Parse a captured packet and store its data."""
@@ -25,10 +24,11 @@ def _handle_packet(packet):
 
     state.add_packet(packet_data)
 
-    alert = port_scan.check_packet(packet_data)
-    if alert is not None:
-        state.add_alert(alert)
-        print(f"[Alert] {alert['type']} from {alert['source']}: {alert['detail']}")
+    for detector in (port_scan, syn_flood):
+        alert = detector.check_packet(packet_data)
+        if alert is not None:
+            state.add_alert(alert)
+            print(f"[Alert] {alert['type']} from {alert['source']}: {alert['detail']}")
 
 
 def _capture_loop():
@@ -81,7 +81,6 @@ def start() -> bool:
 
 
 def stop():
-    """Request the sniffer to stop and wait for its thread."""
     with _thread_lock:
         if _thread is None or not _thread.is_alive():
             state.set_sniffer_status(running=False, error=None)
