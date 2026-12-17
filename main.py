@@ -3,6 +3,8 @@ from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from business import sniffer, state
 from business.detectors import traffic_spike
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 
 @asynccontextmanager
@@ -76,3 +78,9 @@ def get_flows(limit: int = Query(default=50, ge=1, le=500)):
         "total_active": total_active,
         "flows": flows,
     }
+
+app.mount("/static", StaticFiles(directory="presentation/static"), name="static")
+
+@app.get("/")
+def serve_dashboard():
+    return FileResponse("presentation/templates/index.html")
