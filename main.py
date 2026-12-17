@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
-from business import sniffer, state, alerts, top_talkers
+from business import sniffer, state, alerts, top_talkers, persistence
 from business.detectors import traffic_spike
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     print("[Application] Starting...")
+    persistence.start()
     sniffer.start()
     traffic_spike.start()
     try:
@@ -18,12 +19,13 @@ async def lifespan(app: FastAPI):
         print("[Application] Shutting down...")
         traffic_spike.stop()
         sniffer.stop()
+        persistence.stop()
 
 
 app = FastAPI(
     title="Network Traffic Analyzer API",
     description="Live network traffic capture and analysis backend.",
-    version="1.0.0",
+    version="1.1.0",
     lifespan=lifespan,
 )
 
@@ -96,6 +98,24 @@ def get_top_talkers(limit: int = Query(default=10, ge=1, le=100)):
         "count": len(talkers),
         "total_sources": total_sources,
         "talkers": talkers,
+    }
+
+
+@app.get("/api/history/packets")
+def get_packet_history(limit: int = Query(default=100, ge=1, le=1000)):
+    packets = persistence.get_packet_history(limit)
+    return {
+        "count": len(packets),
+        "packets": packets,
+    }
+
+
+@app.get("/api/history/flows")
+def get_flow_history(limit: int = Query(default=100, ge=1, le=1000)):
+    flows = persistence.get_flow_history(limit)
+    return {
+        "count": len(flows),
+        "flows": flows,
     }
 
 

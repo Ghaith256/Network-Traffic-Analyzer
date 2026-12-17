@@ -5,8 +5,10 @@ from config import (
     ALERTS_LIMIT,
     FLOW_IDLE_TIMEOUT_SECONDS,
     MAX_FLOWS,
+    MAX_PENDING_PACKETS,
+    MAX_PENDING_FLOWS,
 )
-from business.flows import FlowTable
+from business import flows
 
 _lock = Lock()
 
@@ -16,7 +18,14 @@ tcp_packets = 0
 non_tcp_packets = 0
 
 recent_packets = deque(maxlen=RECENT_PACKETS_LIMIT)
-flow_table = FlowTable(FLOW_IDLE_TIMEOUT_SECONDS, MAX_FLOWS)
+flow_table = flows.create_table(
+    FLOW_IDLE_TIMEOUT_SECONDS,
+    MAX_FLOWS,
+    MAX_PENDING_FLOWS,
+)
+
+pending_packets = []
+pending_alerts = []
 
 sniffer_running = False
 sniffer_error = None
@@ -38,8 +47,13 @@ def add_packet(packet_data: dict):
         else:
             non_tcp_packets += 1
 
-        recent_packets.append(packet_data.copy())
-        flow_table.update(packet_data)
+        stored_packet = packet_data.copy()
+        recent_packets.append(stored_packet)
+
+        if len(pending_packets) < MAX_PENDING_PACKETS:
+            pending_packets.append(stored_packet)
+
+        flows.update_flow(flow_table, packet_data)
 
         if packet_data.get("src_ip"):
             source_counts[packet_data["src_ip"]] += 1
@@ -72,7 +86,7 @@ def get_recent_packets(limit: int) -> list:
 
 def get_flows(limit: int) -> tuple:
     with _lock:
-        return flow_table.snapshot(limit)
+        return flows.get_snapshot(flow_table, limit)
 
 
 def take_traffic_sample():
@@ -93,6 +107,7 @@ def set_baseline(value: dict):
 def add_alert(alert: dict):
     with _lock:
         alerts.append(alert.copy())
+        pending_alerts.append(alert.copy())
 
 
 def get_alerts(limit: int) -> list:
@@ -106,3 +121,37 @@ def get_alerts(limit: int) -> list:
             result.append(alert.copy())
 
         return result
+
+
+def load_alerts(saved_alerts: list):
+    with _lock:
+        for alert in reversed(saved_alerts):
+            alerts.append(alert.copy())
+
+
+def take_pending_packets() -> list:
+    global pending_packets
+
+    with _lock:
+        items = pending_packets
+        pending_packets = []
+        return items
+
+
+def take_pending_alerts() -> list:
+    global pending_alerts
+
+    with _lock:
+        items = pending_alerts
+        pending_alerts = []
+        return items
+
+
+def take_expired_flows() -> list:
+    with _lock:
+        return flows.take_expired(flow_table)
+
+
+def take_all_flows() -> list:
+    with _lock:
+        return flows.take_all(flow_table)
