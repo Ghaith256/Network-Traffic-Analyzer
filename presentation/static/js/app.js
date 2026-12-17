@@ -80,6 +80,34 @@ function showFlowsMessage(message) {
     tableBody.appendChild(row);
 }
 
+function showAlertsMessage(message) {
+    const tableBody = document.getElementById("alerts-body");
+    tableBody.textContent = "";
+
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+
+    cell.colSpan = 4;
+    cell.textContent = message;
+
+    row.appendChild(cell);
+    tableBody.appendChild(row);
+}
+
+function showTalkersMessage(message) {
+    const tableBody = document.getElementById("talkers-body");
+    tableBody.textContent = "";
+
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+
+    cell.colSpan = 4;
+    cell.textContent = message;
+
+    row.appendChild(cell);
+    tableBody.appendChild(row);
+}
+
 function formatEndpoint(ip, port) {
     if (ip == null) {
         return "-";
@@ -175,6 +203,71 @@ function renderFlows(flowList) {
     }
 }
 
+function renderAlerts(alertList) {
+    const tableBody = document.getElementById("alerts-body");
+
+    tableBody.textContent = "";
+
+    if (alertList.length === 0) {
+        showAlertsMessage("No Security Alerts.");
+        return;
+    }
+    for (const alert of alertList) {
+        const row = document.createElement("tr");
+
+        const typeCell = document.createElement("td");
+        typeCell.textContent = alert.type;
+        row.appendChild(typeCell);
+
+        const sourceCell = document.createElement("td");
+        sourceCell.textContent = alert.source;
+        row.appendChild(sourceCell);
+
+        const timeCell = document.createElement("td");
+        timeCell.textContent = new Date(alert.time * 1000).toLocaleString();
+        row.appendChild(timeCell);
+
+        const detailCell = document.createElement("td");
+        detailCell.textContent = alert.detail;
+        row.appendChild(detailCell);
+
+        tableBody.appendChild(row);
+
+    }
+}
+
+function renderTalkers(talkersList) {
+    const tableBody = document.getElementById("talkers-body");
+    tableBody.textContent = "";
+
+    if (talkersList.length === 0) {
+        showTalkersMessage("No Active Talkers.");
+        return;
+    }
+
+    for (const talker of talkersList) {
+        const row = document.createElement("tr");
+
+        const sourceCell = document.createElement("td");
+        sourceCell.textContent = talker.source;
+        row.appendChild(sourceCell);
+
+        const packetCountCell = document.createElement("td");
+        packetCountCell.textContent = talker.packet_count;
+        row.appendChild(packetCountCell);
+
+        const byteCountCell = document.createElement("td");
+        byteCountCell.textContent = talker.byte_count;
+        row.appendChild(byteCountCell);
+
+        const flowCountCell = document.createElement("td");
+        flowCountCell.textContent = talker.flow_count;
+        row.appendChild(flowCountCell);
+
+        tableBody.appendChild(row);
+
+    }
+}
 
 function updateStats(data) {
     const totalPacketsElement = document.getElementById("total-packets");
@@ -288,7 +381,36 @@ async function loadFlows() {
     }
 }
 
+async function loadAlerts() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/alerts?limit=50`);
 
+        if (!response.ok) {
+            throw new Error("Failed to load alerts");
+        }
+        const data = await response.json();
+
+        renderAlerts(data.alerts);
+    } catch (error) {
+        console.error("Alerts error:", error);
+        showAlertsMessage("Unable to load alerts.");
+    }
+}
+
+async function loadTalkers() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/top-talkers?limit=10`);
+
+        if (!response.ok) {
+            throw new Error("Unable to load top talkers.");
+        }
+        const data = await response.json();
+        renderTalkers(data.talkers);
+    } catch (error) {
+        console.error("Talkers error:", error);
+        showTalkersMessage("Unable to load top talkers.");
+    }
+}
 
 function calculatePPS(previousCount, currentCount, elapsedSeconds) {
 
@@ -346,6 +468,8 @@ async function pollDashboard() {
         await loadStats();
         await loadPackets();
         await loadFlows();
+        await loadAlerts();
+        await loadTalkers();
     } catch (error) {
         console.error("Polling error:", error);
     } finally {
