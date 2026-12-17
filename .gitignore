@@ -15,11 +15,13 @@ env/
 *.sqlite
 *.sqlite3
 
-# Packet Captures (Ignore stray dumps, allow demo samples in samples/)
+# Packet Captures (Ignore stray dumps, allow demo samples and test captures)
 *.pcap
 *.pcapng
 !samples/*.pcap
 !samples/*.pcapng
+!docs/testing/captures/*.pcap
+!docs/testing/captures/*.pcapng
 
 # Secrets & Environment variables
 .env
