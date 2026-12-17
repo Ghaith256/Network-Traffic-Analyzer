@@ -100,3 +100,8 @@ section {
     width: 100%;
     height: 300px;
 }
+
+#capture-status {
+    font-weight: bold;
+    margin-top: 10px;
+}

@@ -13,6 +13,7 @@
     <header>
         <h1>Network Traffic Analyzer</h1>
         <p>Real-time network traffic monitoring</p>
+        <p id="capture-status">Connecting...</p>
     </header>
     <main>
 
@@ -65,6 +66,30 @@
                 </thead>
 
                 <tbody id="packets-body">
+
+                </tbody>
+            </table>
+        </section>
+
+        <section>
+            <h2>Active Flows</h2>
+
+            <p>Total Active Flows: <span id="total-active-flows">-</span></p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Source</th>
+                        <th>Destination</th>
+                        <th>Protocol</th>
+                        <th>Packets</th>
+                        <th>Bytes</th>
+                        <th>Duration (s)</th>
+                        <th>TCP Flags</th>
+                    </tr>
+                </thead>
+
+                <tbody id="flows-body">
 
                 </tbody>
             </table>
