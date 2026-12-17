@@ -40,3 +40,7 @@ desktop.ini
 
 config_local.py
 build server.txt
+venv.txt
+
+*.db-wal
+*.db-shm
