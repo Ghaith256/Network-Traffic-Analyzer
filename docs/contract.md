@@ -88,3 +88,72 @@ Active one-way flows (A→B and B→A are separate), most recently updated first
 | `start_time`, `last_time` | `float` | Unix epoch seconds |
 | `duration` | `float` | `last_time - start_time`, in seconds |
 | `tcp_flags` | `string \| null` | All flags seen in this direction (e.g. `"SPA"`), `null` if not TCP |
+
+
+---
+
+## 5. `GET /api/alerts?limit=50`
+Detected anomalies, newest first. `limit`: `1` to `200`, default `50`. At most 200 alerts are kept in memory.
+
+### Response Schema (`200 OK`)
+| Key | Type | Description |
+| :--- | :--- | :--- |
+| `count` | `int` | Number of alerts in this response |
+| `alerts` | `array` | Alert objects (below) |
+
+| Alert Key | Type | Description |
+| :--- | :--- | :--- |
+| `type` | `string` | `port_scan`, `syn_flood`, or `traffic_spike` |
+| `source` | `string` | Source IP of the attack, or `network` for a spike with no clear sender |
+| `time` | `float` | Unix epoch seconds. Port scan and SYN flood use the packet time, traffic spike uses the detection time |
+| `detail` | `string` | Human-readable description of what was detected |
+
+### Example Response
+```json
+{
+  "count": 1,
+  "alerts": [
+    {
+      "type": "port_scan",
+      "source": "192.168.56.101",
+      "time": 1797509482.35,
+      "detail": "20 distinct ports within 5 s"
+    }
+  ]
+}
+```
+
+---
+
+## 6. `GET /api/top-talkers?limit=10`
+Sources ranked by total packets sent across the active flows (ties broken by bytes). `limit`: `1` to `100`, default `10`. Flows are one-way, so a source is counted by the packets it sends.
+
+### Response Schema (`200 OK`)
+| Key | Type | Description |
+| :--- | :--- | :--- |
+| `count` | `int` | Number of talkers in this response |
+| `total_sources` | `int` | Number of distinct sources in the active flows |
+| `talkers` | `array` | Talker objects (below) |
+
+| Talker Key | Type | Description |
+| :--- | :--- | :--- |
+| `source` | `string` | Source IP address |
+| `packet_count` | `int` | Packets sent in the active flows |
+| `byte_count` | `int` | Bytes sent in the active flows |
+| `flow_count` | `int` | Number of active flows from this source |
+
+### Example Response
+```json
+{
+  "count": 1,
+  "total_sources": 3,
+  "talkers": [
+    {
+      "source": "192.168.56.101",
+      "packet_count": 1240,
+      "byte_count": 74400,
+      "flow_count": 1000
+    }
+  ]
+}
+```

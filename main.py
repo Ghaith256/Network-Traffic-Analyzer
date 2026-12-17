@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
-from business import sniffer, state
+from business import sniffer, state, alerts, top_talkers
 from business.detectors import traffic_spike
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -79,7 +79,28 @@ def get_flows(limit: int = Query(default=50, ge=1, le=500)):
         "flows": flows,
     }
 
+
+@app.get("/api/alerts")
+def get_alerts(limit: int = Query(default=50, ge=1, le=200)):
+    items = alerts.get_recent_alerts(limit)
+    return {
+        "count": len(items),
+        "alerts": items,
+    }
+
+
+@app.get("/api/top-talkers")
+def get_top_talkers(limit: int = Query(default=10, ge=1, le=100)):
+    total_sources, talkers = top_talkers.get_top_talkers(limit)
+    return {
+        "count": len(talkers),
+        "total_sources": total_sources,
+        "talkers": talkers,
+    }
+
+
 app.mount("/static", StaticFiles(directory="presentation/static"), name="static")
+
 
 @app.get("/")
 def serve_dashboard():
