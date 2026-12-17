@@ -81,6 +81,9 @@ function showFlowsMessage(message) {
 }
 
 function formatEndpoint(ip, port) {
+    if (ip == null) {
+        return "-";
+    }
     if (port === null) {
         return ip;
     }
