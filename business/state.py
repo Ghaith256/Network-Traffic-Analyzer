@@ -93,3 +93,16 @@ def set_baseline(value: dict):
 def add_alert(alert: dict):
     with _lock:
         alerts.append(alert.copy())
+
+
+def get_alerts(limit: int) -> list:
+    with _lock:
+        result = []
+
+        for alert in reversed(alerts):
+            if len(result) >= limit:
+                break
+
+            result.append(alert.copy())
+
+        return result
