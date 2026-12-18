@@ -1,23 +1,25 @@
 import os
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
-from business import sniffer, state, alerts, top_talkers, persistence
-from business.detectors import traffic_spike
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from business import sniffer, state, alerts, top_talkers, persistence
+from business.detectors import traffic_spike
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     print("[Application] Starting...")
-    persistence.start()
+    replay_path = os.environ.get("REPLAY_PCAP", "")
 
-    replay_path = os.environ.get("REPLAY_PCAP")
-    if replay_path:
-        sniffer.start_replay(replay_path)
-    else:
+    if replay_path == "":
+        persistence.start()
         sniffer.start()
+    else:
+        print(f"[Replay] Persistence disabled for offline replay: {replay_path}")
+        sniffer.start_replay(replay_path)
 
     traffic_spike.start()
     try:
@@ -26,7 +28,9 @@ async def lifespan(app: FastAPI):
         print("[Application] Shutting down...")
         traffic_spike.stop()
         sniffer.stop()
-        persistence.stop()
+        if replay_path == "":
+            persistence.stop()
+
 
 
 app = FastAPI(
