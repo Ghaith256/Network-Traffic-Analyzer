@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,7 +12,13 @@ from fastapi.staticfiles import StaticFiles
 async def lifespan(app: FastAPI):
     print("[Application] Starting...")
     persistence.start()
-    sniffer.start()
+
+    replay_path = os.environ.get("REPLAY_PCAP")
+    if replay_path:
+        sniffer.start_replay(replay_path)
+    else:
+        sniffer.start()
+
     traffic_spike.start()
     try:
         yield
