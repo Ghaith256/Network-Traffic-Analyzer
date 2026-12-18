@@ -191,7 +191,7 @@ function renderFlows(flowList) {
         row.appendChild(byteCountCell);
 
         const durationCell = document.createElement("td");
-        durationCell.textContent = flow.duration;
+        durationCell.textContent = flow.duration.toFixed(2);
         row.appendChild(durationCell);
 
         const tcpFlagsCell = document.createElement("td");
@@ -216,7 +216,7 @@ function renderAlerts(alertList) {
         const row = document.createElement("tr");
 
         const typeCell = document.createElement("td");
-        typeCell.textContent = alert.type;
+        typeCell.textContent = alert.type.replaceAll("_", " ").toUpperCase();
         row.appendChild(typeCell);
 
         const sourceCell = document.createElement("td");
@@ -234,6 +234,27 @@ function renderAlerts(alertList) {
         tableBody.appendChild(row);
 
     }
+}
+
+function updateSecuritySummary(alertList) {
+    let portScanCount = 0;
+    let synFloodCount = 0;
+    let trafficSpikeCount = 0;
+
+    for (const alert of alertList) {
+        if (alert.type === "port_scan") {
+            portScanCount++;
+        }
+        else if (alert.type === "syn_flood") {
+            synFloodCount++;
+        }
+        else if (alert.type === "traffic_spike") {
+            trafficSpikeCount++;
+        }
+    }
+    document.getElementById("port-scan-count").textContent = portScanCount;
+    document.getElementById("syn-flood-count").textContent = synFloodCount;
+    document.getElementById("traffic-spike-count").textContent = trafficSpikeCount;
 }
 
 function renderTalkers(talkersList) {
@@ -389,11 +410,14 @@ async function loadAlerts() {
             throw new Error("Failed to load alerts");
         }
         const data = await response.json();
-
         renderAlerts(data.alerts);
+        updateSecuritySummary(data.alerts);
     } catch (error) {
         console.error("Alerts error:", error);
         showAlertsMessage("Unable to load alerts.");
+        document.getElementById("port-scan-count").textContent = "-";
+        document.getElementById("syn-flood-count").textContent = "-";
+        document.getElementById("traffic-spike-count").textContent = "-";
     }
 }
 
@@ -477,3 +501,29 @@ async function pollDashboard() {
     }
 }
 pollDashboard();
+
+const navButtons = document.querySelectorAll(".nav-button");
+const views = document.querySelectorAll(".view");
+
+function showView(viewId) {
+    for (const view of views) {
+        view.hidden = view.id !== viewId;
+    }
+
+    for (const button of navButtons) {
+        button.classList.toggle(
+            "active",
+            button.dataset.view === viewId
+        );
+    }
+
+    if (viewId === "dashboard") {
+        ppsChart.resize();
+    }
+}
+
+for (const button of navButtons) {
+    button.addEventListener("click", function () {
+        showView(button.dataset.view);
+    });
+}

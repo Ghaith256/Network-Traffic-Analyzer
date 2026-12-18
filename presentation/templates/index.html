@@ -10,128 +10,183 @@
 
 <body>
 
-    <header>
-        <h1>Network Traffic Analyzer</h1>
-        <p>Real-time network traffic monitoring</p>
-        <p id="capture-status">Connecting...</p>
-    </header>
-    <main>
+    <aside class="sidebar">
+        <h2>NTA</h2>
 
-        <section>
-            <h2>Traffic Overview</h2>
+        <nav class="sidebar-nav">
+            <button class="nav-button active" data-view="dashboard">
+                Dashboard
+            </button>
 
-            <div class="stats-container">
+            <button class="nav-button" data-view="packets">
+                Packets
+            </button>
 
-                <div class="stat-card">
-                    <h3>Total Packets</h3>
-                    <p id="total-packets">-</p>
-                </div>
+            <button class="nav-button" data-view="flows">
+                Active Flows
+            </button>
 
-                <div class="stat-card">
-                    <h3>Total Bytes</h3>
-                    <p id="total-bytes">-</p>
-                </div>
+            <button class="nav-button" data-view="alerts">
+                Alerts
+            </button>
+        </nav>
+    </aside>
 
-                <div class="stat-card">
-                    <h3>TCP Packets</h3>
-                    <p id="tcp-packets">-</p>
-                </div>
+    <div class="main-content">
 
-                <div class="stat-card">
-                    <h3>Non-TCP Packets</h3>
-                    <p id="non-tcp-packets">-</p>
-                </div>
+        <header>
+            <div class="header-info">
+                <h1>Network Traffic Analyzer</h1>
+                <p>Real-time network traffic monitoring</p>
             </div>
-        </section>
 
-        <section>
-            <h2>Packets Per Second</h2>
+            <p id="capture-status">Connecting...</p>
+        </header>
+        <main>
+            <div id="dashboard" class="view">
 
-            <div class="chart-container">
-                <canvas id="pps-chart"></canvas>
+                <section>
+                    <h2>Traffic Overview</h2>
+
+                    <div class="stats-container">
+
+                        <div class="stat-card">
+                            <h3>Total Packets</h3>
+                            <p id="total-packets">-</p>
+                        </div>
+
+                        <div class="stat-card">
+                            <h3>Total Bytes</h3>
+                            <p id="total-bytes">-</p>
+                        </div>
+
+                        <div class="stat-card">
+                            <h3>TCP Packets</h3>
+                            <p id="tcp-packets">-</p>
+                        </div>
+
+                        <div class="stat-card">
+                            <h3>Non-TCP Packets</h3>
+                            <p id="non-tcp-packets">-</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <h2>Packets Per Second</h2>
+
+                    <div class="chart-container">
+                        <canvas id="pps-chart"></canvas>
+                    </div>
+                </section>
+                <section class="security-summary panel">
+                    <h2>Security Summary</h2>
+
+                    <p class="section-description">Latest 50 alerts</p>
+
+                    <div class="summary-container">
+
+                        <div class="summary-card">
+                            <h3>Port Scan</h3>
+                            <p id="port-scan-count">-</p>
+                        </div>
+
+                        <div class="summary-card">
+                            <h3>SYN Flood</h3>
+                            <p id="syn-flood-count">-</p>
+                        </div>
+
+                        <div class="summary-card">
+                            <h3>Traffic Spike</h3>
+                            <p id="traffic-spike-count">-</p>
+                        </div>
+
+                    </div>
+                </section>
+                <section class="panel">
+                    <h2>Top Talkers</h2>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Source IP</th>
+                                <th>Packets</th>
+                                <th>Bytes</th>
+                                <th>Active Flows</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="talkers-body">
+
+                        </tbody>
+                    </table>
+                </section>
             </div>
-        </section>
 
-        <section>
-            <h2>Recent Packets</h2>
+            <section id="packets" class="view panel" hidden>
+                <h2>Recent Packets</h2>
 
-            <table>
-                <thead>
-                    <tr>
-                        <th>Source IP</th>
-                        <th>Destination IP</th>
-                        <th>Protocol</th>
-                        <th>Size (Bytes)</th>
-                    </tr>
-                </thead>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Source IP</th>
+                            <th>Destination IP</th>
+                            <th>Protocol</th>
+                            <th>Size (Bytes)</th>
+                        </tr>
+                    </thead>
 
-                <tbody id="packets-body">
+                    <tbody id="packets-body">
 
-                </tbody>
-            </table>
-        </section>
+                    </tbody>
+                </table>
+            </section>
 
-        <section>
-            <h2>Active Flows</h2>
+            <section id="flows" class="view panel" hidden>
+                <h2>Active Flows</h2>
 
-            <p>Total Active Flows: <span id="total-active-flows">-</span></p>
+                <p>Total Active Flows: <span id="total-active-flows">-</span></p>
 
-            <table>
-                <thead>
-                    <tr>
-                        <th>Source</th>
-                        <th>Destination</th>
-                        <th>Protocol</th>
-                        <th>Packets</th>
-                        <th>Bytes</th>
-                        <th>Duration (s)</th>
-                        <th>TCP Flags</th>
-                    </tr>
-                </thead>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Source</th>
+                            <th>Destination</th>
+                            <th>Protocol</th>
+                            <th>Packets</th>
+                            <th>Bytes</th>
+                            <th>Duration (s)</th>
+                            <th>TCP Flags</th>
+                        </tr>
+                    </thead>
 
-                <tbody id="flows-body">
+                    <tbody id="flows-body">
 
-                </tbody>
-            </table>
-        </section>
+                    </tbody>
+                </table>
+            </section>
 
-        <section>
-            <h2>Security Alerts</h2>
+            <section id="alerts" class="view panel" hidden>
+                <h2>Security Alerts</h2>
 
-            <table>
-                <thead>
-                    <tr>
-                        <th>Attack Type</th>
-                        <th>Source</th>
-                        <th>Time</th>
-                        <th>Details</th>
-                    </tr>
-                </thead>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Attack Type</th>
+                            <th>Source</th>
+                            <th>Time</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
 
-                <tbody id="alerts-body">
+                    <tbody id="alerts-body">
 
-                </tbody>
-            </table>
-        </section>
-        <section>
-            <h2>Top Talkers</h2>
+                    </tbody>
+                </table>
+            </section>
 
-            <table>
-                <thead>
-                    <tr>
-                        <th>Source IP</th>
-                        <th>Packets</th>
-                        <th>Bytes</th>
-                        <th>Active Flows</th>
-                    </tr>
-                </thead>
-
-                <tbody id="talkers-body">
-
-                </tbody>
-            </table>
-        </section>
-    </main>
+        </main>
+    </div>
     <script src="../static/vendor/chart.umd.min.js"></script>
     <script src="../static/js/app.js"></script>
 </body>
