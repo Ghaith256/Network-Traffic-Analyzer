@@ -1,0 +1,63 @@
+PROJECT: Network Traffic Analyzer
+
+PHASE: S10.1 – Live Attack Validation
+
+TEST: Idle / False Positive Test
+
+PURPOSE:
+To verify that the Network Traffic Analyzer does not generate false-positive security alerts during normal and idle network conditions.
+
+TEST ENVIRONMENT:
+- Operating System: Windows 11
+- Monitoring Interface: Ethernet 2
+- Windows IP: 192.168.56.1
+- Kali Linux IP: 192.168.56.10
+- Application: Network Traffic Analyzer
+
+TEST CONFIGURATION:
+- Test Duration: 2 minutes
+- Traffic Generation: None
+- Nmap: Not running
+- hping3: Not running
+- No intentional attack traffic generated.
+
+RESULTS:
+
+1. Sniffer Status Before Test:
+   - sniffer_running: true
+   - sniffer_error: null
+   - Result: PASS
+
+2. Alerts Before Test:
+   - Alerts Count: 0
+   - Result: PASS
+
+3. Monitoring During Idle Period:
+   - The application remained running.
+   - No intentional attack traffic was generated.
+   - VS Code Terminal was monitored throughout the test.
+   - No new security alerts were observed during the recorded idle period.
+
+4. Sniffer Status After Test:
+   - sniffer_running: true
+   - sniffer_error: null
+   - Result: PASS
+
+5. Alerts After Test:
+   - Alerts Count: 0
+   - New Alerts: 0
+   - Result: PASS
+
+FINAL RESULT: PASS
+
+CONCLUSION:
+The application remained operational throughout the idle test. No new security alerts were observed, and the Alerts API reported zero alerts both before and after the test.
+
+The test provides evidence that the system remained stable and did not generate false-positive alerts during the tested idle period.
+
+EVIDENCE FILES:
+- S10.1_Idle_Test_Recording.mp4
+- S10.1_Idle_Alerts_Before.png
+- S10.1_Idle_Alerts_After.png
+- S10.1_Idle_Status_Before.png
+- S10.1_Idle_Status_After.png
