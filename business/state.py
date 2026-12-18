@@ -1,5 +1,7 @@
-from collections import Counter, deque
+import time
+from collections import deque
 from threading import Lock
+
 from config import (
     RECENT_PACKETS_LIMIT,
     ALERTS_LIMIT,
@@ -31,7 +33,7 @@ sniffer_running = False
 sniffer_error = None
 
 baseline = None
-source_counts = Counter()
+source_counts = {}
 alerts = deque(maxlen=ALERTS_LIMIT)
 
 
@@ -53,10 +55,15 @@ def add_packet(packet_data: dict):
         if len(pending_packets) < MAX_PENDING_PACKETS:
             pending_packets.append(stored_packet)
 
-        flows.update_flow(flow_table, packet_data)
+        flows.update_flow(flow_table, packet_data, time.monotonic())
 
-        if packet_data.get("src_ip"):
-            source_counts[packet_data["src_ip"]] += 1
+        src_ip = packet_data.get("src_ip")
+
+        if src_ip:
+            if src_ip in source_counts:
+                source_counts[src_ip] += 1
+            else:
+                source_counts[src_ip] = 1
 
 
 def set_sniffer_status(running: bool, error=None):
@@ -81,20 +88,44 @@ def get_snapshot() -> dict:
 
 def get_recent_packets(limit: int) -> list:
     with _lock:
-        return [packet.copy() for packet in list(recent_packets)[-limit:]]
+        packets = list(recent_packets)
+
+        start = len(packets) - limit
+
+        if start < 0:
+            start = 0
+
+        result = []
+
+        for index in range(start, len(packets)):
+            result.append(packets[index].copy())
+
+        return result
 
 
 def get_flows(limit: int) -> tuple:
     with _lock:
-        return flows.get_snapshot(flow_table, limit)
+        return flows.get_snapshot(flow_table, limit, time.monotonic())
 
 
-def take_traffic_sample():
+def take_traffic_sample() -> dict:
     with _lock:
-        top_sources = source_counts.most_common(1)
+        top_source_ip = None
+        top_source_packets = 0
+
+        for ip in source_counts:
+            if source_counts[ip] > top_source_packets:
+                top_source_ip = ip
+                top_source_packets = source_counts[ip]
+
         source_counts.clear()
-        top_source = top_sources[0] if top_sources else None
-        return total_packets, sniffer_running, top_source
+
+        return {
+            "total_packets": total_packets,
+            "sniffer_running": sniffer_running,
+            "top_source_ip": top_source_ip,
+            "top_source_packets": top_source_packets,
+        }
 
 
 def set_baseline(value: dict):
@@ -149,7 +180,7 @@ def take_pending_alerts() -> list:
 
 def take_expired_flows() -> list:
     with _lock:
-        return flows.take_expired(flow_table)
+        return flows.take_expired(flow_table, time.monotonic())
 
 
 def take_all_flows() -> list:

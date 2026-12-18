@@ -22,58 +22,70 @@ def get_connection():
     return connection
 
 
+def rows_to_dicts(rows: list) -> list:
+    result = []
+
+    for row in rows:
+        result.append(dict(row))
+
+    return result
+
+
 def init_database():
     connection = get_connection()
 
     try:
-        connection.execute(
-            "CREATE TABLE IF NOT EXISTS packets ("
-            "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-            "timestamp TEXT, "
-            "ts REAL, "
-            "packet_size INTEGER, "
-            "src_mac TEXT, "
-            "dst_mac TEXT, "
-            "src_ip TEXT, "
-            "dst_ip TEXT, "
-            "protocol TEXT, "
-            "src_port INTEGER, "
-            "dst_port INTEGER, "
-            "tcp_seq INTEGER, "
-            "tcp_ack INTEGER, "
-            "tcp_data_offset INTEGER, "
-            "tcp_reserved INTEGER, "
-            "tcp_flags TEXT, "
-            "tcp_window INTEGER, "
-            "tcp_checksum INTEGER, "
-            "tcp_urgent_pointer INTEGER, "
-            "tcp_options TEXT)"
-        )
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS packets (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                timestamp TEXT,
+                ts REAL,
+                packet_size INTEGER,
+                src_mac TEXT,
+                dst_mac TEXT,
+                src_ip TEXT,
+                dst_ip TEXT,
+                protocol TEXT,
+                src_port INTEGER,
+                dst_port INTEGER,
+                tcp_seq INTEGER,
+                tcp_ack INTEGER,
+                tcp_data_offset INTEGER,
+                tcp_reserved INTEGER,
+                tcp_flags TEXT,
+                tcp_window INTEGER,
+                tcp_checksum INTEGER,
+                tcp_urgent_pointer INTEGER,
+                tcp_options TEXT
+            )
+        """)
 
-        connection.execute(
-            "CREATE TABLE IF NOT EXISTS flows ("
-            "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-            "src_ip TEXT, "
-            "dst_ip TEXT, "
-            "src_port INTEGER, "
-            "dst_port INTEGER, "
-            "protocol TEXT, "
-            "packet_count INTEGER, "
-            "byte_count INTEGER, "
-            "start_time REAL, "
-            "last_time REAL, "
-            "duration REAL, "
-            "tcp_flags TEXT)"
-        )
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS flows (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                src_ip TEXT,
+                dst_ip TEXT,
+                src_port INTEGER,
+                dst_port INTEGER,
+                protocol TEXT,
+                packet_count INTEGER,
+                byte_count INTEGER,
+                start_time REAL,
+                last_time REAL,
+                duration REAL,
+                tcp_flags TEXT
+            )
+        """)
 
-        connection.execute(
-            "CREATE TABLE IF NOT EXISTS alerts ("
-            "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-            "type TEXT, "
-            "source TEXT, "
-            "time REAL, "
-            "detail TEXT)"
-        )
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS alerts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                type TEXT,
+                source TEXT,
+                time REAL,
+                detail TEXT
+            )
+        """)
 
         connection.commit()
 
@@ -83,24 +95,30 @@ def init_database():
 
 def prune_packets(connection):
     connection.execute(
-        "DELETE FROM packets WHERE id <= "
-        "(SELECT COALESCE(MAX(id), 0) FROM packets) - ?",
+        """
+        DELETE FROM packets
+        WHERE id <= (SELECT COALESCE(MAX(id), 0) FROM packets) - ?
+        """,
         (MAX_DB_PACKETS,),
     )
 
 
 def prune_flows(connection):
     connection.execute(
-        "DELETE FROM flows WHERE id <= "
-        "(SELECT COALESCE(MAX(id), 0) FROM flows) - ?",
+        """
+        DELETE FROM flows
+        WHERE id <= (SELECT COALESCE(MAX(id), 0) FROM flows) - ?
+        """,
         (MAX_DB_FLOWS,),
     )
 
 
 def prune_alerts(connection):
     connection.execute(
-        "DELETE FROM alerts WHERE id <= "
-        "(SELECT COALESCE(MAX(id), 0) FROM alerts) - ?",
+        """
+        DELETE FROM alerts
+        WHERE id <= (SELECT COALESCE(MAX(id), 0) FROM alerts) - ?
+        """,
         (MAX_DB_ALERTS,),
     )
 
@@ -138,12 +156,15 @@ def insert_packets(packet_list: list) -> int:
 
     try:
         connection.executemany(
-            "INSERT INTO packets ("
-            "timestamp, ts, packet_size, src_mac, dst_mac, src_ip, dst_ip, "
-            "protocol, src_port, dst_port, tcp_seq, tcp_ack, "
-            "tcp_data_offset, tcp_reserved, tcp_flags, tcp_window, "
-            "tcp_checksum, tcp_urgent_pointer, tcp_options) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            """
+            INSERT INTO packets (
+                timestamp, ts, packet_size, src_mac, dst_mac, src_ip, dst_ip,
+                protocol, src_port, dst_port, tcp_seq, tcp_ack,
+                tcp_data_offset, tcp_reserved, tcp_flags, tcp_window,
+                tcp_checksum, tcp_urgent_pointer, tcp_options
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
             rows,
         )
         prune_packets(connection)
@@ -180,10 +201,13 @@ def insert_flows(flow_list: list) -> int:
 
     try:
         connection.executemany(
-            "INSERT INTO flows ("
-            "src_ip, dst_ip, src_port, dst_port, protocol, packet_count, "
-            "byte_count, start_time, last_time, duration, tcp_flags) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            """
+            INSERT INTO flows (
+                src_ip, dst_ip, src_port, dst_port, protocol, packet_count,
+                byte_count, start_time, last_time, duration, tcp_flags
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
             rows,
         )
         prune_flows(connection)
@@ -213,8 +237,10 @@ def insert_alerts(alert_list: list) -> int:
 
     try:
         connection.executemany(
-            "INSERT INTO alerts (type, source, time, detail) "
-            "VALUES (?, ?, ?, ?)",
+            """
+            INSERT INTO alerts (type, source, time, detail)
+            VALUES (?, ?, ?, ?)
+            """,
             rows,
         )
         prune_alerts(connection)
@@ -231,11 +257,15 @@ def get_recent_packets(limit: int) -> list:
 
     try:
         cursor = connection.execute(
-            "SELECT timestamp, ts, packet_size, src_mac, dst_mac, src_ip, "
-            "dst_ip, protocol, src_port, dst_port, tcp_seq, tcp_ack, "
-            "tcp_data_offset, tcp_reserved, tcp_flags, tcp_window, "
-            "tcp_checksum, tcp_urgent_pointer, tcp_options "
-            "FROM packets ORDER BY id DESC LIMIT ?",
+            """
+            SELECT timestamp, ts, packet_size, src_mac, dst_mac, src_ip,
+                   dst_ip, protocol, src_port, dst_port, tcp_seq, tcp_ack,
+                   tcp_data_offset, tcp_reserved, tcp_flags, tcp_window,
+                   tcp_checksum, tcp_urgent_pointer, tcp_options
+            FROM packets
+            ORDER BY id DESC
+            LIMIT ?
+            """,
             (limit,),
         )
         rows = cursor.fetchall()
@@ -243,12 +273,7 @@ def get_recent_packets(limit: int) -> list:
     finally:
         connection.close()
 
-    result = []
-
-    for row in rows:
-        result.append(dict(row))
-
-    return result
+    return rows_to_dicts(rows)
 
 
 def get_recent_flows(limit: int) -> list:
@@ -256,9 +281,14 @@ def get_recent_flows(limit: int) -> list:
 
     try:
         cursor = connection.execute(
-            "SELECT src_ip, dst_ip, src_port, dst_port, protocol, "
-            "packet_count, byte_count, start_time, last_time, duration, "
-            "tcp_flags FROM flows ORDER BY id DESC LIMIT ?",
+            """
+            SELECT src_ip, dst_ip, src_port, dst_port, protocol,
+                   packet_count, byte_count, start_time, last_time, duration,
+                   tcp_flags
+            FROM flows
+            ORDER BY id DESC
+            LIMIT ?
+            """,
             (limit,),
         )
         rows = cursor.fetchall()
@@ -266,12 +296,7 @@ def get_recent_flows(limit: int) -> list:
     finally:
         connection.close()
 
-    result = []
-
-    for row in rows:
-        result.append(dict(row))
-
-    return result
+    return rows_to_dicts(rows)
 
 
 def get_recent_alerts(limit: int) -> list:
@@ -279,8 +304,12 @@ def get_recent_alerts(limit: int) -> list:
 
     try:
         cursor = connection.execute(
-            "SELECT type, source, time, detail "
-            "FROM alerts ORDER BY id DESC LIMIT ?",
+            """
+            SELECT type, source, time, detail
+            FROM alerts
+            ORDER BY id DESC
+            LIMIT ?
+            """,
             (limit,),
         )
         rows = cursor.fetchall()
@@ -288,9 +317,4 @@ def get_recent_alerts(limit: int) -> list:
     finally:
         connection.close()
 
-    result = []
-
-    for row in rows:
-        result.append(dict(row))
-
-    return result
+    return rows_to_dicts(rows)

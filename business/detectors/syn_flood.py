@@ -4,27 +4,25 @@ from threading import Lock
 from config import (
     SYN_FLOOD_THRESHOLD,
     SYN_FLOOD_WINDOW_SECONDS,
-    SYN_FLOOD_COOLDOWN_SECONDS
+    SYN_FLOOD_COOLDOWN_SECONDS,
 )
+from business.helpers import expire_by_time, expire_by_latest
 
 _lock = Lock()
+
 _pending = OrderedDict()
+
 _cooldowns = OrderedDict()
 
 
-def _expire(entries, now, max_age, get_time):
-    while entries:
-        oldest = next(iter(entries.values()))
-        if now - get_time(oldest) <= max_age:
-            break
-        entries.popitem(last=False)
+def _build_alert(clients, dst_ip, dst_port, ts):
+    total = len(clients)
 
-def _build_alert(sources, dst_ip, dst_port, ts):
-    total = len(sources)
-    
     ip_counts = {}
 
-    for src_ip, src_port in sources:
+    for client in clients:
+        src_ip = client[0]
+
         if src_ip in ip_counts:
             ip_counts[src_ip] += 1
         else:
@@ -33,11 +31,12 @@ def _build_alert(sources, dst_ip, dst_port, ts):
     top_ip = None
     top_count = 0
 
-    for ip, count in ip_counts.items():
-        if count > top_count:
+    for ip in ip_counts:
+        if ip_counts[ip] > top_count:
             top_ip = ip
-            top_count = count
+            top_count = ip_counts[ip]
 
+    percent = round(top_count * 100 / total)
 
     return {
         "type": "syn_flood",
@@ -46,21 +45,28 @@ def _build_alert(sources, dst_ip, dst_port, ts):
         "detail": (
             f"{total} unanswered SYNs to port {dst_port} on {dst_ip} "
             f"within {SYN_FLOOD_WINDOW_SECONDS:g} s, "
-            f"top sender {top_ip} ({top_count / total:.0%})"
-        )
+            f"top sender {top_ip} ({percent}%)"
+        ),
     }
+
 
 def check_packet(packet_data: dict):
     if packet_data.get("protocol") != "TCP":
         return None
 
-    flags = packet_data.get("tcp_flags") or ""
+    flags = packet_data.get("tcp_flags")
     src_ip = packet_data.get("src_ip")
     src_port = packet_data.get("src_port")
     dst_ip = packet_data.get("dst_ip")
     dst_port = packet_data.get("dst_port")
 
-    if None in (src_ip, src_port, dst_ip, dst_port):
+    if flags is None:
+        flags = ""
+
+    if src_ip is None or src_port is None:
+        return None
+
+    if dst_ip is None or dst_port is None:
         return None
 
     is_syn = "S" in flags and "A" not in flags
@@ -74,36 +80,35 @@ def check_packet(packet_data: dict):
     client = (src_ip, src_port)
 
     with _lock:
-        _expire(_cooldowns, ts, SYN_FLOOD_COOLDOWN_SECONDS, lambda t: t)
-        _expire(
-            _pending,
-            ts,
-            SYN_FLOOD_WINDOW_SECONDS,
-            lambda sources: next(reversed(sources.values()))
-        )
+        expire_by_time(_cooldowns, ts, SYN_FLOOD_COOLDOWN_SECONDS)
+        expire_by_latest(_pending, ts, SYN_FLOOD_WINDOW_SECONDS)
 
         if is_ack:
-            sources = _pending.get(target)
+            if target in _pending:
+                clients = _pending[target]
 
-            if sources is not None:
-                sources.pop(client, None)
+                if client in clients:
+                    del clients[client]
 
-                if not sources:
+                if len(clients) == 0:
                     del _pending[target]
 
             return None
 
-        sources = _pending.setdefault(target, OrderedDict())
+        if target not in _pending:
+            _pending[target] = OrderedDict()
+
         _pending.move_to_end(target)
+        clients = _pending[target]
 
-        sources[client] = ts
-        sources.move_to_end(client)
-        _expire(sources, ts, SYN_FLOOD_WINDOW_SECONDS, lambda t: t)
+        clients[client] = ts
+        clients.move_to_end(client)
+        expire_by_time(clients, ts, SYN_FLOOD_WINDOW_SECONDS)
 
-        if len(sources) < SYN_FLOOD_THRESHOLD:
+        if len(clients) < SYN_FLOOD_THRESHOLD:
             return None
 
-        alert = _build_alert(sources, dst_ip, dst_port, ts)
+        alert = _build_alert(clients, dst_ip, dst_port, ts)
         del _pending[target]
 
         already_alerted = target in _cooldowns
@@ -114,7 +119,6 @@ def check_packet(packet_data: dict):
             return None
 
         return alert
-
 
 
 def reset():

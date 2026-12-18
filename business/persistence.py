@@ -51,8 +51,17 @@ def flush_all():
 
 
 def _persist_loop():
-    while not _stop_event.wait(PERSIST_INTERVAL_SECONDS):
+    while True:
+        stopped = _stop_event.wait(PERSIST_INTERVAL_SECONDS)
+
+        if stopped:
+            break
+
         flush()
+
+
+def prepare_database():
+    database.init_database()
 
 
 def start():

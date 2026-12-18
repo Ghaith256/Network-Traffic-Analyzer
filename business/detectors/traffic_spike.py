@@ -1,12 +1,7 @@
 import time
-from collections import deque
 from threading import Thread, Event
 
-from config import (
-    BASELINE_SECONDS,
-    BASELINE_WINDOW_SECONDS,
-    SPIKE_QUIET_SECONDS,
-)
+from config import BASELINE_SECONDS, SPIKE_QUIET_SECONDS
 from business import state
 from business.baseline import get_threshold, record_sample
 
@@ -14,13 +9,14 @@ _stop_event = Event()
 _thread = None
 
 
-def build_alert(pps, threshold, packet_count, top_source):
+def build_alert(pps, threshold, packet_count, top_source_ip, top_source_packets):
     source = "network"
     detail = f"{pps:.0f} PPS exceeded threshold of {threshold:.0f} PPS"
 
-    if top_source is not None:
-        source, source_packets = top_source
-        detail += f", top sender {source} ({source_packets / packet_count:.0%})"
+    if top_source_ip is not None:
+        source = top_source_ip
+        percent = round(top_source_packets * 100 / packet_count)
+        detail += f", top sender {source} ({percent}%)"
 
     return {
         "type": "traffic_spike",
@@ -31,20 +27,30 @@ def build_alert(pps, threshold, packet_count, top_source):
 
 
 def _monitor_loop():
-    samples = deque(maxlen=BASELINE_WINDOW_SECONDS)
+    samples = []
     baseline = None
     quiet_left = 0
-    last_total, _, _ = state.take_traffic_sample()
+
+    sample = state.take_traffic_sample()
+    last_total = sample["total_packets"]
     last_time = time.monotonic()
 
-    while not _stop_event.wait(1):
-        total, sniffer_running, top_source = state.take_traffic_sample()
-        now = time.monotonic()
-        packet_count = total - last_total
-        pps = packet_count / (now - last_time)
-        last_total, last_time = total, now
+    while True:
+        stopped = _stop_event.wait(1)
 
-        if not sniffer_running:
+        if stopped:
+            break
+
+        sample = state.take_traffic_sample()
+        now = time.monotonic()
+
+        packet_count = sample["total_packets"] - last_total
+        pps = packet_count / (now - last_time)
+
+        last_total = sample["total_packets"]
+        last_time = now
+
+        if not sample["sniffer_running"]:
             continue
 
         if baseline is not None:
@@ -52,28 +58,35 @@ def _monitor_loop():
 
             if pps > threshold:
                 if quiet_left == 0:
-                    alert = build_alert(pps, threshold, packet_count, top_source)
+                    alert = build_alert(
+                        pps,
+                        threshold,
+                        packet_count,
+                        sample["top_source_ip"],
+                        sample["top_source_packets"],
+                    )
                     state.add_alert(alert)
                     print(f"[Alert] {alert['detail']}")
 
                 quiet_left = SPIKE_QUIET_SECONDS
                 continue
 
-            quiet_left = max(quiet_left - 1, 0)
+            if quiet_left > 0:
+                quiet_left -= 1
 
-        updated = record_sample(samples, pps)
+        new_baseline = record_sample(samples, pps)
 
-        if updated is None:
+        if new_baseline is None:
             continue
 
         if baseline is None:
             print(
                 f"[Baseline] Ready after {BASELINE_SECONDS}s: "
-                f"mean={updated['mean']:.2f} std={updated['std']:.2f} "
-                f"threshold={get_threshold(updated):.2f}"
+                f"mean={new_baseline['mean']:.2f} std={new_baseline['std']:.2f} "
+                f"threshold={get_threshold(new_baseline):.2f}"
             )
 
-        baseline = updated
+        baseline = new_baseline
         state.set_baseline(baseline)
 
 

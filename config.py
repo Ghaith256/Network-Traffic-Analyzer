@@ -43,7 +43,6 @@ MAX_DB_FLOWS = 20000
 MAX_DB_ALERTS = 1000
 
 
-# Per-machine overrides (not committed to Git).
 try:
     from config_local import *
 except ImportError:

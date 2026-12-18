@@ -4,29 +4,33 @@ from threading import Lock
 from config import (
     PORT_SCAN_THRESHOLD,
     PORT_SCAN_WINDOW_SECONDS,
-    PORT_SCAN_COOLDOWN_SECONDS
+    PORT_SCAN_COOLDOWN_SECONDS,
 )
+from business.helpers import expire_by_time, expire_by_latest
 
 _lock = Lock()
+
 _windows = OrderedDict()
+
 _cooldowns = OrderedDict()
 
 
 def _is_syn_only(packet_data: dict) -> bool:
-    flags = packet_data.get("tcp_flags") or ""
-    return (
-        packet_data.get("protocol") == "TCP"
-        and "S" in flags
-        and "A" not in flags
-    )
+    if packet_data.get("protocol") != "TCP":
+        return False
 
+    flags = packet_data.get("tcp_flags")
 
-def _expire(entries, now, max_age, get_time):
-    while entries:
-        oldest = next(iter(entries.values()))
-        if now - get_time(oldest) <= max_age:
-            break
-        entries.popitem(last=False)
+    if flags is None:
+        return False
+
+    if "S" not in flags:
+        return False
+
+    if "A" in flags:
+        return False
+
+    return True
 
 
 def check_packet(packet_data: dict):
@@ -42,29 +46,28 @@ def check_packet(packet_data: dict):
     ts = packet_data["ts"]
 
     with _lock:
-        _expire(_cooldowns, ts, PORT_SCAN_COOLDOWN_SECONDS, lambda t: t)
-        _expire(
-            _windows,
-            ts,
-            PORT_SCAN_WINDOW_SECONDS,
-            lambda ports: next(reversed(ports.values()))
-        )
+        expire_by_time(_cooldowns, ts, PORT_SCAN_COOLDOWN_SECONDS)
+        expire_by_latest(_windows, ts, PORT_SCAN_WINDOW_SECONDS)
 
         if src_ip in _cooldowns:
             _cooldowns[src_ip] = ts
             _cooldowns.move_to_end(src_ip)
             return None
 
-        ports = _windows.setdefault(src_ip, OrderedDict())
+        if src_ip not in _windows:
+            _windows[src_ip] = OrderedDict()
+
         _windows.move_to_end(src_ip)
+        ports = _windows[src_ip]
 
         ports[dst_port] = ts
         ports.move_to_end(dst_port)
-        _expire(ports, ts, PORT_SCAN_WINDOW_SECONDS, lambda t: t)
+        expire_by_time(ports, ts, PORT_SCAN_WINDOW_SECONDS)
 
         if len(ports) < PORT_SCAN_THRESHOLD:
             return None
 
+        port_count = len(ports)
         del _windows[src_ip]
         _cooldowns[src_ip] = ts
 
@@ -73,9 +76,9 @@ def check_packet(packet_data: dict):
             "source": src_ip,
             "time": ts,
             "detail": (
-                f"{len(ports)} distinct ports within "
+                f"{port_count} distinct ports within "
                 f"{PORT_SCAN_WINDOW_SECONDS:g} s"
-            )
+            ),
         }
 
 

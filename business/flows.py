@@ -1,15 +1,15 @@
-import time
 from collections import OrderedDict
+
+from business.helpers import get_first_key
 
 TCP_FLAG_ORDER = "FSRPAUEC"
 
 
-def create_table(idle_timeout, max_flows, max_expired, clock=time.monotonic):
+def create_table(idle_timeout, max_flows, max_expired):
     return {
         "idle_timeout": idle_timeout,
         "max_flows": max_flows,
         "max_expired": max_expired,
-        "clock": clock,
         "flows": OrderedDict(),
         "expired": [],
     }
@@ -54,8 +54,8 @@ def remember_expired(table, key, flow):
 def expire_flows(table, now):
     flow_map = table["flows"]
 
-    while flow_map:
-        oldest_key = next(iter(flow_map))
+    while len(flow_map) > 0:
+        oldest_key = get_first_key(flow_map)
         oldest_flow = flow_map[oldest_key]
 
         if now - oldest_flow["seen_at"] < table["idle_timeout"]:
@@ -65,11 +65,10 @@ def expire_flows(table, now):
         remember_expired(table, oldest_key, oldest_flow)
 
 
-def update_flow(table, packet):
+def update_flow(table, packet, now):
     if packet["src_ip"] is None or packet["dst_ip"] is None:
         return
 
-    now = table["clock"]()
     expire_flows(table, now)
 
     flow_map = table["flows"]
@@ -82,14 +81,14 @@ def update_flow(table, packet):
         packet["protocol"],
     )
     ts = packet["ts"]
-    flow = flow_map.get(key)
 
-    if flow is None:
+    if key not in flow_map:
         if len(flow_map) >= table["max_flows"]:
-            evicted_key, evicted_flow = flow_map.popitem(last=False)
+            evicted_key = get_first_key(flow_map)
+            evicted_flow = flow_map.pop(evicted_key)
             remember_expired(table, evicted_key, evicted_flow)
 
-        flow = {
+        flow_map[key] = {
             "packet_count": 0,
             "byte_count": 0,
             "start_time": ts,
@@ -97,20 +96,26 @@ def update_flow(table, packet):
             "flags": set(),
             "seen_at": now,
         }
-        flow_map[key] = flow
     else:
         flow_map.move_to_end(key)
+
+    flow = flow_map[key]
 
     flow["packet_count"] += 1
     flow["byte_count"] += packet["packet_size"]
     flow["start_time"] = min(flow["start_time"], ts)
     flow["last_time"] = max(flow["last_time"], ts)
-    flow["flags"].update(packet["tcp_flags"] or "")
     flow["seen_at"] = now
 
+    tcp_flags = packet["tcp_flags"]
 
-def get_snapshot(table, limit):
-    expire_flows(table, table["clock"]())
+    if tcp_flags is not None:
+        for flag in tcp_flags:
+            flow["flags"].add(flag)
+
+
+def get_snapshot(table, limit, now):
+    expire_flows(table, now)
 
     flow_map = table["flows"]
     result = []
@@ -124,8 +129,8 @@ def get_snapshot(table, limit):
     return len(flow_map), result
 
 
-def take_expired(table):
-    expire_flows(table, table["clock"]())
+def take_expired(table, now):
+    expire_flows(table, now)
 
     items = table["expired"]
     table["expired"] = []

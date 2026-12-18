@@ -19,6 +19,7 @@ async def lifespan(app: FastAPI):
         sniffer.start()
     else:
         print(f"[Replay] Persistence disabled for offline replay: {replay_path}")
+        persistence.prepare_database()
         sniffer.start_replay(replay_path)
 
     traffic_spike.start()

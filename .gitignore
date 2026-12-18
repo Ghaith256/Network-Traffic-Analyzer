@@ -46,3 +46,5 @@ venv.txt
 
 *.db-wal
 *.db-shm
+
+offline-replay.txt

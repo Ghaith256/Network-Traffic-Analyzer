@@ -2,8 +2,29 @@ from config import MAX_FLOWS
 from business import state
 
 
-def get_sort_key(talker: dict) -> tuple:
-    return (talker["packet_count"], talker["byte_count"])
+def is_bigger(first: dict, second: dict) -> bool:
+    if first["packet_count"] != second["packet_count"]:
+        return first["packet_count"] > second["packet_count"]
+
+    return first["byte_count"] > second["byte_count"]
+
+
+def add_to_top_list(top_list: list, talker: dict, limit: int):
+    position = 0
+
+    while position < len(top_list):
+        if is_bigger(talker, top_list[position]):
+            break
+
+        position += 1
+
+    if position >= limit:
+        return
+
+    top_list.insert(position, talker)
+
+    if len(top_list) > limit:
+        top_list.pop()
 
 
 def get_top_talkers(limit: int) -> tuple:
@@ -25,7 +46,9 @@ def get_top_talkers(limit: int) -> tuple:
         totals[source]["byte_count"] += flow["byte_count"]
         totals[source]["flow_count"] += 1
 
-    talkers = list(totals.values())
-    talkers.sort(key=get_sort_key, reverse=True)
+    top_list = []
 
-    return len(talkers), talkers[:limit]
+    for source in totals:
+        add_to_top_list(top_list, totals[source], limit)
+
+    return len(totals), top_list
