@@ -1,3 +1,5 @@
+import os
+import time
 from threading import Thread, Event, Lock
 from scapy.all import sniff, conf
 
@@ -95,3 +97,72 @@ def stop():
         print("[Sniffer Warning] Thread did not stop within the configured timeout.")
     else:
         print("[Sniffer] Stopped successfully.")
+
+
+_last_pkt_time = None
+
+
+def _paced_handle_packet(packet):
+    """Replay packets at roughly their original speed."""
+    global _last_pkt_time
+
+    pkt_time = float(packet.time)
+    if _last_pkt_time is not None:
+        gap = pkt_time - _last_pkt_time
+        if gap > 0.01:
+            time.sleep(min(gap, 1.0))
+    _last_pkt_time = pkt_time
+
+    _handle_packet(packet)
+
+
+def _replay_loop(path):
+    """Read packets from a pcap file instead of a live interface."""
+    global _last_pkt_time
+    _last_pkt_time = None
+    replay_error = None
+
+    try:
+        sniff(
+            offline=path,
+            prn=_paced_handle_packet,
+            store=False,
+            stop_filter=lambda packet: _stop_event.is_set()
+        )
+        print(f"[Replay] Finished: {path}")
+
+    except Exception as error:
+        replay_error = f"{type(error).__name__}: {error}"
+        print(f"[Replay Error] {replay_error}")
+
+    finally:
+        state.set_sniffer_status(running=False, error=replay_error)
+
+
+def start_replay(path) -> bool:
+    """Start replaying a pcap file in the sniffer thread."""
+    global _thread
+
+    if not os.path.isfile(path):
+        print(f"[Replay Error] File not found: {path}")
+        state.set_sniffer_status(running=False, error=f"File not found: {path}")
+        return False
+
+    with _thread_lock:
+        if _thread is not None and _thread.is_alive():
+            print("[Sniffer] Already running.")
+            return False
+
+        _stop_event.clear()
+        state.set_sniffer_status(running=True, error=None)
+
+        _thread = Thread(
+            target=_replay_loop,
+            args=(path,),
+            name="PcapReplayThread",
+            daemon=True
+        )
+        _thread.start()
+
+        print(f"[Replay] Started: {path}")
+        return True
